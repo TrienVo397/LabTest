@@ -1,0 +1,230 @@
+Programming (60 marks)
+You are asked to build an Android app using Kotlin + Jetpack Compose that helps users track their
+health metrics. The app should allow users to log daily data (such as steps, heart rate, or sleep), view
+past records, and receive helpful wellness tips. It must also provide alerts when a user’s metrics cross
+predefined thresholds.
+Requirements
+1. UI & Navigation (10 pts)
+o At least 3 screens: Dashboard (list of metrics), Entry screen (add/edit metric), and
+History screen
+o Use Jetpack Compose Navigation for switching between screens
+2. Data Persistence (15 pts)
+o Store health metrics (steps, heart rate, sleep) in a Room Database
+o Use DataStore for saving user preferences (theme, alert threshold)
+3. Networking (10 pts)
+o Fetch daily health tips from a public API using Retrofit + Coroutines + Flow (Choose on
+your own – one example can be https://api.adviceslip.com/advice)
+o Cache results locally so tips are still visible offline
+4. Background Work & Notifications (10 pts)
+o Use WorkManager to periodically check metrics
+o If a user’s health metric crosses their threshold, send a local notification (e.g., “Your
+heart rate is too high!”)
+5. Architecture & Testing (10 pts)
+o Follow MVVM + Clean Architecture
+o Use Hilt for dependency injection of Room and Retrofit
+o Provide:
+§ One unit test for Repository logic or ViewModel state
+§ One UI test with Compose Test for a basic screen state
+6. Creativity (5 pts)
+o Add at least one extra feature of your choice (charts, animations, export data,
+reminders, accessibility improvements, etc.).
+
+
+
+HealthTrack – Kotlin + Jetpack Compose App (Architecture & Execution Plan)
+
+
+A structured blueprint to implement the assignment end-to-end. It maps each requirement to architecture decisions, file layout, and implementation order.
+
+0) Scope & Requirements → Design Mapping
+
+3 screens (Dashboard, Entry, History) with Jetpack Compose Navigation.
+
+Persistence: Room for metrics; DataStore for preferences (theme, thresholds).
+
+Networking: Retrofit + Coroutines + Flow to fetch daily health tips; cache for offline.
+
+Background & Notifications: WorkManager periodic checks; local notifications on threshold breach.
+
+Architecture: MVVM + Clean Architecture; DI with Hilt.
+
+Testing: 1 Unit test (repo or VM) + 1 Compose UI test.
+
+Creativity (extra): Inline charts on Dashboard (Compose Canvas + animations) and share/export CSV.
+
+1) Tech Stack (core libraries)
+
+UI: Jetpack Compose (Material3), Navigation.
+
+Persistence: Room (Entity/DAO/Database), DataStore Preferences.
+
+Networking: Retrofit + Kotlinx.serialization (or Moshi), Coroutines + Flow.
+
+BG Tasks & Alerts: WorkManager + Notifications.
+
+DI: Hilt (Application/Modules/Inject).
+
+Testing: JUnit, Turbine (or custom) for Flow, Compose UI Test.
+
+2) Clean Architecture (layers & flow)
+presentation/ (Compose UI + ViewModels)
+     ⇅ StateFlow
+domain/ (UseCases + Entities + Repository interfaces)
+     ⇅
+data/ (Repositories implementations)
+     ├─ local: Room (DAO/DB), DataStore (Prefs)
+     └─ remote: Retrofit (API)
+
+
+Dependency rule: outer depends on inner; domain is Android-free.
+
+Reactive flow: DAO -> Flow, Repository -> Flow, ViewModel exposes StateFlow/UiState.
+
+3) Packages & File Organization
+app/
+ ├─ build.gradle.kts
+ └─ src/main/
+    ├─ java/com/example/healthtrack/
+    │  ├─ HealthTrackApp.kt
+    │  ├─ di/
+    │  │   ├─ DatabaseModule.kt
+    │  │   ├─ NetworkModule.kt
+    │  │   ├─ RepositoryModule.kt
+    │  │   └─ DataStoreModule.kt
+    │  ├─ data/
+    │  │   ├─ local/
+    │  │   │   ├─ db/HealthDatabase.kt
+    │  │   │   ├─ entity/MetricEntity.kt
+    │  │   │   └─ dao/MetricDao.kt
+    │  │   ├─ prefs/
+    │  │   │   ├─ UserPreferences.kt
+    │  │   │   └─ PreferencesDataSource.kt
+    │  │   ├─ remote/
+    │  │   │   ├─ api/TipApi.kt
+    │  │   │   └─ model/TipDto.kt
+    │  │   ├─ repo/
+    │  │   │   ├─ MetricRepositoryImpl.kt
+    │  │   │   └─ TipRepositoryImpl.kt
+    │  ├─ domain/
+    │  │   ├─ model/Metric.kt
+    │  │   ├─ repository/
+    │  │   │   ├─ MetricRepository.kt
+    │  │   │   └─ TipRepository.kt
+    │  │   └─ usecase/
+    │  │       ├─ AddOrUpdateMetric.kt
+    │  │       ├─ GetMetricsForRange.kt
+    │  │       ├─ GetLatestMetrics.kt
+    │  │       ├─ GetUserPreferences.kt
+    │  │       ├─ UpdateUserPreferences.kt
+    │  │       └─ GetDailyTip.kt
+    │  ├─ presentation/
+    │  │   ├─ navigation/NavGraph.kt
+    │  │   ├─ ui/theme/Theme.kt
+    │  │   ├─ dashboard/
+    │  │   │   ├─ DashboardScreen.kt
+    │  │   │   └─ DashboardViewModel.kt
+    │  │   ├─ entry/
+    │  │   │   ├─ EntryScreen.kt
+    │  │   │   └─ EntryViewModel.kt
+    │  │   └─ history/
+    │  │       ├─ HistoryScreen.kt
+    │  │       └─ HistoryViewModel.kt
+    │  ├─ worker/
+    │  │   ├─ ThresholdCheckWorker.kt
+    │  │   └─ WorkScheduler.kt
+    │  ├─ notify/
+    │  │   ├─ NotificationChannels.kt
+    │  │   └─ Notifier.kt
+    │  └─ util/
+    │      ├─ DateTimeExt.kt
+    │      ├─ Mappers.kt
+    │      └─ UiState.kt
+    └─ androidTest/java/...
+       └─ presentation/dashboard/DashboardScreenTest.kt
+       test/java/...
+          ├─ data/repo/MetricRepositoryImplTest.kt OR
+          └─ presentation/entry/EntryViewModelTest.kt
+
+4) Data Model & Persistence
+
+MetricEntity: id, type (steps|heartRate|sleep), value, timestamp.
+
+DAO: CRUD + queries (latest metric, by date range).
+
+RoomDatabase: Singleton DB with DAO access.
+
+Preferences DataStore: Stores theme and thresholds (steps, heartRate, sleepHours).
+
+5) Networking & Offline Cache
+
+Retrofit + Coroutines + Flow to fetch daily health tips.
+
+Cache last tip in DataStore or Room.
+
+When offline, show cached tip.
+
+6) Background Work & Notifications
+
+WorkManager: Periodically check metrics (≥15 min).
+
+Worker: Compare thresholds vs latest metrics.
+
+Notifier: Show alert notification if crossed (e.g., “Heart rate too high!”).
+
+NotificationChannel: Created on app start.
+
+7) Navigation & UI State
+
+Compose Navigation: Routes for Dashboard, Entry, History.
+
+ViewModels: Expose StateFlow<UiState> to UI.
+
+UI: Collect flows with collectAsState().
+
+8) Dependency Injection (Hilt)
+
+@HiltAndroidApp Application.
+
+Modules for: Room, Retrofit, DataStore, Repositories.
+
+9) Testing Plan
+
+Unit test: Repository or ViewModel (using in-memory Room + coroutine test).
+
+UI test: Compose Test rule, assert presence of elements and actions.
+
+Best practice: More unit tests than UI tests.
+
+10) Extra Features (Creativity)
+
+Inline charts for metrics with Compose Canvas + animations.
+
+Optional: Export history as CSV, daily reminders, accessibility improvements.
+
+11) Step-by-Step Execution Order
+
+Setup project: Gradle dependencies, Hilt, base theme.
+
+Domain layer: Entities, repo interfaces, use cases.
+
+Data layer – local: Room (Entity, DAO, DB).
+
+Data layer – prefs: DataStore for theme & thresholds.
+
+Data layer – remote: Retrofit API + DTO.
+
+Repositories: Implement & bind with Hilt.
+
+Presentation: Navigation graph + theme.
+
+ViewModels & Screens: Dashboard, Entry, History.
+
+Extra feature: Charts.
+
+Notifications: Setup channel + notifier.
+
+WorkManager: Threshold check worker + scheduler.
+
+Testing: 1 unit + 1 UI test.
+
+Polish & QA: Manual testing, accessibility, export.
